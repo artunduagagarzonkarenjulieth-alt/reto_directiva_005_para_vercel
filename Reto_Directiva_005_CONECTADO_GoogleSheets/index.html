@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reto Directiva 005</title>
+<script src="config.js"></script>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f4f1e8;color:#203126}
+main{max-width:820px;margin:auto;padding:20px}
+.hero,.card{border-radius:22px;padding:24px;margin:16px 0}
+.hero{background:#123d2b;color:white}.card{background:white;border:1px solid #ddd}
+button{padding:12px 16px;border:0;border-radius:12px;font-weight:700;cursor:pointer}
+.primary{background:#174a34;color:white}.secondary{background:#e8e4d8}
+.opt{display:block;width:100%;text-align:left;margin:9px 0;background:#faf9f5;border:1px solid #d7d5cc}
+.opt.sel{outline:3px solid #b8d0be}
+textarea,input,select{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:10px;box-sizing:border-box}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hidden{display:none}.fb{padding:12px;border-radius:12px;margin-top:12px}.ok{background:#e6f0e8}.bad{background:#f4e8e3}.info{background:#edf1ea}
+.progress{height:9px;background:#ddd;border-radius:999px;overflow:hidden}.bar{height:100%;background:#2f6b4f;width:0}
+label.check{display:block;padding:10px;background:#faf9f5;border:1px solid #ddd;border-radius:10px;margin:8px 0}
+.small{font-size:13px;color:#667267}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<section class="hero"><h1>Reto Directiva 005</h1><p>Flexibilizar para garantizar el aprendizaje · I.E. El Recreo</p></section>
+<section id="welcome" class="card">
+<h2>Identifícate para iniciar</h2>
+<p class="small">Puedes escribir tu nombre o un alias. La experiencia tarda aproximadamente 8–10 minutos.</p>
+<div class="row">
+<label>Nombre o alias<input id="name" placeholder="Ej. Profe Ana"></label>
+<label>Rol<select id="role"><option>Docente</option><option>Directivo docente</option><option>Orientación</option><option>Otro</option></select></label>
+</div><p><button id="start" class="primary">Comenzar reto</button></p></section>
+<section id="quiz" class="card hidden">
+<div class="progress"><div id="bar" class="bar"></div></div>
+<p><small id="step"></small> · <b id="score">0 puntos</b></p>
+<div id="area"></div><div id="fb"></div>
+<p><button id="back" class="secondary">Anterior</button> <button id="next" class="primary">Continuar</button></p>
+</section>
+<section id="result" class="card hidden">
+<h2 id="thanks"></h2><h3 id="final"></h3>
+<div id="saveStatus" class="fb info">Guardando participación…</div>
+<p id="reflection"></p>
+<button id="restart" class="primary">Realizar nuevamente</button>
+</section>
+</main>
+<script>
+const CONFIG = window.RETO_CONFIG || {};
+const qs=[
+{t:'text',h:'Activación',q:'Cuando escuchas “flexibilización curricular”, ¿qué palabra o idea viene primero a tu mente?'},
+{t:'one',h:'Mito o realidad',q:'Flexibilizar el currículo significa disminuir el nivel de exigencia académica.',o:['Mito','Realidad'],c:0,e:'Mito. Flexibilizar no significa regalar notas ni eliminar aprendizajes; implica ajustar condiciones para que aprender siga siendo posible.'},
+{t:'one',h:'Mito o realidad',q:'La flexibilización curricular solamente se aplica a estudiantes con discapacidad.',o:['Mito','Realidad'],c:0,e:'Mito. La Directiva contempla múltiples situaciones personales, familiares, sociales, geográficas, de salud y de contexto que pueden afectar la trayectoria educativa.'},
+{t:'one',h:'Mito o realidad',q:'Un estudiante puede requerir flexibilización curricular aunque no tenga PIAR.',o:['Mito','Realidad'],c:1,e:'Realidad. Flexibilización curricular y PIAR no son sinónimos.'},
+{t:'one',h:'Comprensión',q:'¿Cuál es el propósito principal de la flexibilización curricular?',o:['Lograr que todos aprueben','Reducir los contenidos','Garantizar el derecho a la educación y la continuidad de la trayectoria educativa','Sustituir el currículo'],c:2,e:'Busca garantizar acceso, permanencia, aprendizaje y continuidad de la trayectoria educativa.'},
+{t:'one',h:'Comprensión',q:'¿Qué puede flexibilizarse cuando una situación lo requiere?',o:['Solamente las tareas','Metodologías, tiempos, recursos, mediaciones y evaluación','Únicamente la asistencia','Solo los contenidos'],c:1,e:'La flexibilización puede involucrar didáctica, mediaciones, comunicación, recursos, tiempos y evaluación.'},
+{t:'one',h:'DUA',q:'El Diseño Universal para el Aprendizaje propone ofrecer diferentes formas de…',o:['Obtener mejores calificaciones','Representación, acción, expresión y motivación','Evitar evaluaciones','Escoger todas las asignaturas'],c:1,e:'El DUA propone múltiples formas de acceder, participar y expresar lo aprendido.'},
+{t:'one',h:'Caso rural',q:'Ana vive lejos de la sede. Las lluvias hacen intransitable la vía y en casa solo comparten un celular con señal inestable. ¿Qué respuesta es más coherente?',o:['Registrar ausencias y esperar','Enviar todo por internet','Diseñar temporalmente una estrategia con aprendizajes priorizados, guías impresas, acompañamiento y evaluación ajustada','Eximirla de toda responsabilidad'],c:2,e:'Debe mantenerse el propósito formativo y ajustar temporalmente las condiciones frente a la barrera geográfica y de conectividad.'},
+{t:'one',h:'Caso de salud',q:'Un estudiante debe permanecer varias semanas en casa por una situación de salud. ¿Qué sería más coherente?',o:['Aplicarle todo acumulado al regresar','Pedir a otro estudiante copiarle apuntes','Caracterizar la situación y acordar una estrategia flexible con estudiante, familia y docentes','Dar por perdido el periodo'],c:2,e:'Primero se caracteriza la situación y se organiza una respuesta pedagógica que permita continuidad y seguimiento.'},
+{t:'multi',h:'Institución',q:'¿Dónde debería reflejarse institucionalmente la flexibilización curricular?',o:['PEI','SIEE','Manual de Convivencia','PMI','Planeaciones de aula'],set:[0,1,2,3,4],e:'Todos. La flexibilización debe ser una postura institucional y verse también en la práctica pedagógica.'},
+{t:'one',h:'Nuestro contexto',q:'¿Qué barrera afecta con mayor frecuencia la continuidad educativa de nuestros estudiantes?',o:['Distancia o transporte','Estado de las vías','Conectividad','Situaciones familiares','Salud','Dificultades académicas','Falta de acompañamiento','Situaciones socioemocionales','Otra'],survey:true,e:'No hay respuesta correcta. Esta información ayuda a identificar barreras del contexto.'},
+{t:'multi',h:'Práctica docente',q:'¿Cuáles de estas acciones ya realizas en tus clases?',o:['Dar diferentes opciones para presentar una actividad','Modificar tiempos cuando una situación lo requiere','Usar diferentes recursos para explicar un mismo aprendizaje','Realizar acompañamiento individual','Priorizar aprendizajes fundamentales','Utilizar diferentes formas de evaluación','Contactar a las familias ante dificultades','Adaptar actividades al contexto rural'],survey:true,e:'Muchas de estas prácticas pueden ser parte de una flexibilización pedagógica intencionada.'},
+{t:'text',h:'Reflexión final',q:'Después de este recorrido, completa: “Flexibilizar el currículo significa…”'}
+];
+let i=0,ans=Array(qs.length).fill(null),checked=Array(qs.length).fill(false),pts=0,user='',role='',startedAt=null;
+const $=s=>document.querySelector(s), area=$('#area'),fb=$('#fb');
+const scored=qs.filter(x=>x.c!==undefined||x.set).length;
+function same(a,b){a=[...(a||[])].sort();b=[...b].sort();return a.length===b.length&&a.every((v,j)=>v===b[j])}
+function correct(q,a){if(q.survey||q.t==='text')return true;if(q.c!==undefined)return a===q.c;if(q.set)return same(a,q.set);return true}
+function answered(q,a){if(q.t==='text')return !!(a&&a.trim());if(q.t==='multi')return Array.isArray(a)&&a.length;return a!==null}
+function labelAnswer(q,a){
+ if(q.t==='text') return a||'';
+ if(q.t==='one') return (q.o||[])[a]||'';
+ if(q.t==='multi') return (a||[]).map(v=>(q.o||[])[v]).filter(Boolean).join(' | ');
+ return '';
+}
+function render(){
+ let q=qs[i],a=ans[i];$('#bar').style.width=((i+1)/qs.length*100)+'%';$('#step').textContent=`Momento ${i+1} de ${qs.length}`;$('#score').textContent=`${pts} puntos`;$('#back').disabled=i===0;fb.innerHTML='';fb.className='';
+ let h=`<small><b>${q.h}</b></small><h2>${q.q}</h2>`;
+ if(q.t==='text')h+=`<textarea id="txt" placeholder="Escribe aquí…">${a||''}</textarea>`;
+ if(q.t==='one')h+=q.o.map((x,j)=>`<button class="opt ${a===j?'sel':''}" data-i="${j}">${x}</button>`).join('');
+ if(q.t==='multi')h+=q.o.map((x,j)=>`<label class="check"><input type="checkbox" data-i="${j}" ${Array.isArray(a)&&a.includes(j)?'checked':''}> ${x}</label>`).join('');
+ area.innerHTML=h;
+ if(q.t==='text')$('#txt').oninput=e=>ans[i]=e.target.value.trim();
+ if(q.t==='one')area.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ans[i]=+b.dataset.i;render()});
+ if(q.t==='multi')area.querySelectorAll('input').forEach(c=>c.onchange=()=>ans[i]=[...area.querySelectorAll('input:checked')].map(x=>+x.dataset.i));
+ if(checked[i]&&q.e){fb.className='fb '+(correct(q,ans[i])?'ok':'bad');fb.textContent=q.e}
+}
+$('#start').onclick=()=>{user=$('#name').value.trim()||'Profe';role=$('#role').value;startedAt=new Date();$('#welcome').classList.add('hidden');$('#quiz').classList.remove('hidden');render()};
+$('#next').onclick=()=>{
+ let q=qs[i],a=ans[i];if(!answered(q,a)){fb.className='fb bad';fb.textContent='Selecciona o escribe una respuesta antes de continuar.';return}
+ if(!checked[i]){checked[i]=true;if(!q.survey&&q.t!=='text'&&correct(q,a))pts++;if(q.e){render();return}}
+ if(i<qs.length-1){i++;render()}else finish()
+};
+$('#back').onclick=()=>{if(i>0){i--;render()}};
+
+async function saveResponse(payload){
+  const status=$('#saveStatus');
+  const dataEndpoint=(window.RETO_CONFIG||{}).dataEndpoint||"";
+  if(!dataEndpoint){
+    status.className='fb info';
+    status.textContent='Tu resultado está listo. El registro central aún no está configurado.';
+    return;
+  }
+  try{
+    const form=new URLSearchParams();
+
+    // Formato nuevo: toda la respuesta en JSON
+    form.set('payload',JSON.stringify(payload));
+
+    // Compatibilidad con el Apps Script anterior: campos separados
+    form.set('nombre',payload.participant||'');
+    form.set('rol',payload.role||'');
+    form.set('puntaje',String(payload.score??''));
+    form.set('total',String(payload.total??''));
+    form.set('porcentaje',String(payload.percentage??''));
+    form.set('ideaInicial',payload.initial_idea||'');
+    form.set('barrera',payload.barrier||'');
+    form.set('practicas',payload.practices||'');
+    form.set('reflexionFinal',payload.final_reflection||'');
+    form.set('respuestas',JSON.stringify(payload.answers||[]));
+
+    await fetch(dataEndpoint,{
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+      body:form.toString()
+    });
+
+    status.className='fb ok';
+    status.textContent='Participación registrada correctamente.';
+  }catch(err){
+    status.className='fb bad';
+    status.textContent='No fue posible confirmar el registro. Tu resultado sí se generó; informa al facilitador.';
+  }
+}
+
+function finish(){
+ $('#quiz').classList.add('hidden');$('#result').classList.remove('hidden');
+ const pct=Math.round(pts/scored*100);
+ $('#thanks').textContent=`¡Gracias, ${user}!`;
+ $('#final').textContent=`Resultado: ${pts}/${scored} (${pct}%) · ${role}`;
+ $('#reflection').textContent='Tu reflexión final: '+(ans[qs.length-1]||'—');
+ const payload={
+   submitted_at:new Date().toISOString(),
+   participant:user,
+   role:role,
+   score:pts,
+   total:scored,
+   percentage:pct,
+   duration_seconds:startedAt?Math.round((new Date()-startedAt)/1000):'',
+   initial_idea:labelAnswer(qs[0],ans[0]),
+   barrier:labelAnswer(qs[10],ans[10]),
+   practices:labelAnswer(qs[11],ans[11]),
+   final_reflection:labelAnswer(qs[12],ans[12]),
+   answers:qs.map((q,idx)=>({number:idx+1,section:q.h,question:q.q,answer:labelAnswer(q,ans[idx]),scored:!q.survey&&q.t!=='text',correct:(!q.survey&&q.t!=='text')?correct(q,ans[idx]):null}))
+ };
+ saveResponse(payload);
+}
+$('#restart').onclick=()=>location.reload();
+</script></body></html>
