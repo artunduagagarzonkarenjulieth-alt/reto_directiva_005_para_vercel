@@ -16,3 +16,4 @@ Qué hacer:
 Esta versión envía los datos en dos formatos para ser compatible tanto
 con el Apps Script que recibe 'payload' como con la versión anterior
 que esperaba campos separados.
+Actualización para Vercel
